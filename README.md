@@ -1,71 +1,107 @@
+# Book Search Preview — A/B Testing & Causal Inference
 
-# Experiments, A/B Testing and Causal Inference
+An end-to-end randomized experiment design and statistical analysis to measure whether showing a two-line book-description preview in search results increases the share of readers who save a book.
 
-**المشروع: معاينة المحتوى في نتائج البحث عن الكتب.**
+**Team A&Y&F** · SDAIA Academy · Experiments, A/B Testing and Causal Inference
 
-مشروع الأيام الأربعة في دورة «التجارب واختبارات A/B والاستدلال السببي» بأكاديمية سدايا، نوفمبر 2026. نختبر قرارًا في مكتبة إلكترونية افتراضية: هل نعرض مقتطفًا من وصف الكتاب في بطاقة نتيجة البحث؟
+[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Abdulwahab-Alnassar/experiments-ab-testing-and-causal-inference/blob/main/book_search_preview.ipynb)
 
-## السؤال والفرضية
+[Project notebook](book_search_preview.ipynb) · [Experiment report (Arabic)](report.md) · [Presentation](presentation.html) · [Results](outputs/results/metrics.csv) · [الشرح بالعربي](docs/README_AR.md)
 
-نفترض أن عرض مقتطف من سطرين يساعد القارئ على تقدير ملاءمة الكتاب، فيرفع نسبة المستخدمين الذين يحفظون كتابًا خلال 24 ساعة من أول بحث مؤهل.
+![Observed difference in book-saving rates by enrollment week in the synthetic experiment](outputs/charts/weekly_effect.svg)
 
-## التصميم
+The chart compares different weekly enrollment cohorts; it does not establish that the treatment effect persists within the same user over time.
 
-- **A:** الغلاف والعنوان والمؤلف. **B:** البطاقة نفسها مع مقتطف من وصف الكتاب.
-- **التوزيع:** 50/50 على مستوى الحساب، مع نسخة ثابتة لكل مستخدم.
-- **المقياس الرئيسي:** نسبة المستخدمين الذين يحفظون كتابًا خلال نافذة القياس.
-- **مقاييس الحماية:** زمن عرض النتائج عند المئين 95 ونسبة طلبات البحث الفاشلة.
-- **حالة المشروع:** اكتمل التصميم والتحليل والتقرير والعرض.
+## Project overview
 
-## اليوم الثاني | حجم العينة والمدة
+An online library wants to make results more useful without slowing search or increasing failures. The control (A) shows the cover, title and author; the treatment (B) adds a two-line description. Accounts are assigned consistently at a 50/50 split and measured for book saving within 24 hours of their first eligible search.
 
-للتخطيط افترضنا معدل حفظ أساسيًا قدره 18% وتدفّق 800 حساب مؤهل يوميًا. زيادة نقطتين مئويتين تعني الوصول إلى 20%. عند قوة 80% ودلالة 5% وتخصيص متساوٍ نحتاج **6,036 حسابًا لكل نسخة**. نخطط لـ **21 يوم تسجيل** (8,400 حساب متوقع لكل نسخة) ثم ننتظر **24 ساعة** لاكتمال القياس. أصغر فرق قابل للاكتشاف يقارب 1.66 نقطة خلال الخطة، مقابل 2.88 نقطة عند الاكتفاء بأسبوع واحد. هذه تقديرات تصميم لمنتج افتراضي.
+## Key results
 
-## اليوم الثالث | نتائج المحاكاة
+| Metric | Observed result |
+|---|---:|
+| Simulated accounts | **16,800** |
+| Control / treatment allocation | 8,431 / 8,369 |
+| Observed save rate (A → B) | 17.46% → 20.73% |
+| Raw uplift | +3.27 percentage points |
+| **CUPED-adjusted uplift** | **+3.38 percentage points** |
+| Adjusted 95% confidence interval | +2.21 to +4.54 pp |
+| Sample ratio mismatch (SRM) | p = 0.6324 |
+| p95 latency change | +22.7 ms (limit: +150 ms) |
+| Failed-request rate change | −0.010 pp (limit: +0.2 pp) |
 
-بعد 21 يومًا اصطناعيًا و16,800 حساب اجتازت العينة فحص SRM (p = 0.6324). بلغ أثر المعاينة بعد CUPED **+3.38 نقطة مئوية** في معدل الحفظ (95% CI: +2.21 إلى +4.54). اجتاز زمن العرض ومعدل الفشل حدود الحماية. ارتفع عدد الكتب المحفوظة لكل حساب بعد تصحيح BH، وبقي التغير في فتح صفحات الكتب غير حاسم. يوضّح الرسم الأثر حسب أسبوع التسجيل. يستوفي السيناريو الافتراضي شروط الإطلاق؛ لم يُختبر المنتج على مستخدمين حقيقيين.
+The simulation satisfied the predefined launch criteria: adjusted effect exceeded the +2 pp target, its lower confidence bound was positive, and both guardrails passed. Books saved per account increased after Benjamini–Hochberg correction; the effect on book-detail opening was inconclusive. **Recommendation for this simulated scenario: launch B, but validate on real readers before rollout.** [Full results](outputs/results/metrics.csv) · [Weekly analysis](outputs/results/weekly.csv)
 
-## اليوم الرابع | التوصية والعرض
+## Experiment design and analysis
 
-**القرار النهائي في المحاكاة: إطلاق التغيير (B).** تجاوز تقدير الزيادة هدف النقطتين، وكان حد الثقة الأدنى موجبًا، واجتاز المقياسان حدود الحماية. قبل تعميم الميزة على المنتج نختبرها على قرّاء حقيقيين. تقدير الأثر السنوي المشروط يقارب 9,862 حسابًا إضافيًا يحفظ كتابًا، بافتراض 800 حساب جديد يوميًا وثبات الأثر المرصود في المحاكاة.
+| Design parameter | Value |
+|---|---|
+| Randomization unit | Account; stable hash-based assignment |
+| Planning baseline / target | 18% / 20% |
+| Significance / power | 5% / 80% |
+| Required sample | 6,036 accounts per arm |
+| Enrollment plan | 21 days at 800 eligible accounts/day; 8,400 expected per arm |
+| Outcome window | 24 hours after first eligible search |
+| Primary estimator | Intent-to-treat difference in save rate, adjusted with CUPED |
+| Secondary outcomes | Book-detail opens, books saved per account |
+| Guardrails | p95 search latency, search-request failure rate |
 
-- [تقرير التجربة](report.md)
-- [عرض الفريق لعشر دقائق](presentation.html) — نزّل الملف من GitHub وافتحه في المتصفح لعرض الشرائح.
+```mermaid
+flowchart LR
+    U["Eligible accounts"] --> R["Stable 50/50 assignment"]
+    R --> A["A · standard cards"]
+    R --> B["B · description preview"]
+    A --> M["24h outcomes"]
+    B --> M
+    M --> S["SRM and effect estimation"]
+    S --> C["CUPED and guardrails"]
+    C --> D["Simulation decision"]
+```
 
-## البيانات والقيود
+The four-day workflow covers hypothesis and allocation, power and sample-size planning, seeded simulation and statistical inference, then reporting and decision-making.
 
-يولّد السكربت 16,800 حساب اصطناعي و42,113 طلب بحث ببذور ثابتة. يحتوي جدول الحسابات على المعرّف والنسخة ويوم التسجيل والنشاط السابق ونتائج الحفظ والفتح. يربط جدول الطلبات كل طلب بحسابه ويسجل زمن الاستجابة والفشل. نحلّل الحسابات بحسب التخصيص الأول، ونستخدم CUPED لضبط النشاط السابق وإعادة أخذ عينات الحسابات لتقدير فترات الثقة لمقاييس الحماية.
+## Repository structure
 
-اكتمال المتابعة لمدة 24 ساعة افتراض في المحاكاة. في المنتج نتحقق من مرور 24 ساعة بين أول بحث واستخراج البيانات، ومن وقوع الحفظ داخل النافذة. يصف الرسم ثلاث دفعات تسجيل مختلفة. يتطلب تقدير استمرار الأثر لدى القارئ نفسه متابعة أطول. فترات الثقة تخص البيانات الاصطناعية.
+| Path | Contents |
+|---|---|
+| [book_search_preview.ipynb](book_search_preview.ipynb) | Complete analysis notebook with design, planning and saved results. |
+| [main.py](main.py) | Data simulation, checks, estimation and output generation. |
+| [data/](data/) | Synthetic account-level dataset; request-level data generated at runtime. |
+| [outputs/results/](outputs/results/) | Effect estimates, confidence intervals and weekly cohort results. |
+| [outputs/charts/](outputs/charts/) | Saved weekly effect visualization. |
+| [report.md](report.md) · [presentation.html](presentation.html) | Original Arabic experiment report and ten-minute team presentation. |
+| [docs/README_AR.md](docs/README_AR.md) | Detailed Arabic project overview. |
+| [requirements.txt](requirements.txt) | Pinned Python dependencies. |
 
-## التشغيل من بيئة جديدة
+## Run the project
 
-بعد تنزيل المستودع، افتح الطرفية في مجلده واستخدم Python 3.12. يُفضّل تفعيل بيئة افتراضية ثم تنفيذ الأمرين بالترتيب:
+### Run in Colab
+
+Open the [notebook](https://colab.research.google.com/github/Abdulwahab-Alnassar/experiments-ab-testing-and-causal-inference/blob/main/book_search_preview.ipynb) and select **Runtime → Run all**.
+
+### Run locally
+
+Use Python 3.12.
 
 ```bash
+git clone https://github.com/Abdulwahab-Alnassar/experiments-ab-testing-and-causal-inference.git
+cd experiments-ab-testing-and-causal-inference
+python -m venv .venv
+source .venv/bin/activate
 python -m pip install -r requirements.txt
 python main.py
 ```
 
-ينشئ السكربت تلقائيًا `data/dataset.csv` للحسابات و`data/requests.csv` للطلبات، ثم يحفظ [جداول النتائج](outputs/results) و[رسم أثر المقتطف حسب أسبوع التسجيل](outputs/charts/weekly_effect.svg). تظهر في نهاية التشغيل عبارة `Simulation decision: Launch`.
+The script generates the account and request datasets, exports results under `outputs/`, and prints the simulated decision. Download `presentation.html` and open it in a browser to view the slides.
 
-## فتح الدفتر وتشغيله
+## Data and limitations
 
-افتح [دفتر المشروع في Colab](https://colab.research.google.com/github/Abdulwahab-Alnassar/experiments-ab-testing-and-causal-inference/blob/main/book_search_preview.ipynb)، ثم اختر **Runtime → Run all**. تتحقق الخلية الأولى من ثبات التخصيص، وتحسب الثانية العينة والمدة، ثم تولّد خلايا اليوم الثالث البيانات وتنفّذ الفحوص والتحليل والرسم. يعتمد التحليل على NumPy وpandas وSciPy وMatplotlib.
+The study uses seeded synthetic data: 16,800 accounts and 42,113 search requests. Follow-up completeness is assumed; a real experiment must verify the 24-hour window and event timing. The conditional annual projection of approximately 9,862 additional saving accounts assumes 800 new eligible accounts daily and a constant simulated effect. It is not observed production impact.
 
-| الملف | المحتوى |
-|---|---|
-| [book_search_preview.ipynb](book_search_preview.ipynb) | بيانات المشروع والسؤال والفرضية والتصميم واختبار ثبات التخصيص وحسابات العينة وتحليل اليوم الثالث |
-| [main.py](main.py) | توليد البيانات والتحقق منها وإجراء التحليل وحفظ النتائج والرسم |
-| [requirements.txt](requirements.txt) | إصدارات مكتبات التشغيل |
-| [report.md](report.md) | تقرير اليوم الرابع، النتائج والقيود والتوصية |
-| [presentation.html](presentation.html) | عرض الفريق التقديمي لعشر دقائق |
-| README.md | ملخص المشروع وطريقة فتح الدفتر |
+## Team and attribution
 
-## فريق A&Y&F
+- Abdulwahab Alnassar
+- Yousef Almutairi
+- Feras Alnasser
 
-1. عبدالوهاب النصار
-2. يوسف المطيري
-3. فراس الناصر
-
-[أكاديمية سدايا على GitHub](https://github.com/SDAIAAcademy)
+Completed as part of the November 2026 **Experiments, A/B Testing and Causal Inference** programme at [SDAIA Academy](https://github.com/SDAIAAcademy).
